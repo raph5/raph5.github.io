@@ -14,7 +14,7 @@ import (
 var distFS embed.FS
 
 func main() {
-	addr := flag.String("addr", "127.0.0.1:8080", "listen address")
+	addr := flag.String("addr", "127.0.0.1:3000", "listen address")
 	flag.Parse()
 
 	site, err := fs.Sub(distFS, "dist")
