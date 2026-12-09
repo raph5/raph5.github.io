@@ -22,3 +22,7 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# go server: copied site and linux binary
+server/dist/
+server/personal-website

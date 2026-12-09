@@ -1,0 +1,17 @@
+[Unit]
+Description=Personal website server
+After=network.target
+
+[Service]
+User=raph
+Group=raph
+ExecStart=/home/raph/personal-website
+Restart=on-failure
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
