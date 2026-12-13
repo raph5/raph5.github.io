@@ -10,7 +10,7 @@ async function wasmFileLoad(el, signal) {
 }
 
 class WasmRuntimeComponent extends HTMLElement {
-  static observedAttributes = ["args"];
+  static observedAttributes = ["args", "stopped"];
 
   #controller = null;
   runtime = null;
@@ -45,8 +45,16 @@ class WasmRuntimeComponent extends HTMLElement {
     shadow.appendChild(style);
 
     runtime.mount(canvas);
-    const args = (this.getAttribute("args") ?? "").split(" ").filter(a => a != "");
-    runtime.start(["a.wasm", ...args]);
+    this.#restart();
+  }
+
+  #restart() {
+    if (this.runtime == null) return;
+    this.runtime.stop();
+    if (!this.hasAttribute("stopped")) {
+      const args = (this.getAttribute("args") ?? "").split(" ").filter(a => a != "");
+      this.runtime.start(["a.wasm", ...args]);
+    }
   }
 
   disconnectedCallback() {
@@ -59,11 +67,7 @@ class WasmRuntimeComponent extends HTMLElement {
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
-    if (name == "args" && oldValue != null) {
-      const args = (newValue ?? "").split(" ").filter(a => a != "");
-      this.runtime.stop();
-      this.runtime.start(["a.wasm", ...args]);
-    }
+    if (oldValue !== newValue) this.#restart();
   }
 }
 
