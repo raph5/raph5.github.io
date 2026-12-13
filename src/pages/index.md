@@ -11,6 +11,8 @@ trying to finish my current side project before jumping to the next one.
 
 [Reverse vs. Vectorized Forward AD: A Performance Exploration in C](/blog/vectorized-autodiff)
 
+[DLS Synth](/blog/dls-synth)
+
 <br>
 
 **My Work:**

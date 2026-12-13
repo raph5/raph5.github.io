@@ -54,12 +54,6 @@ body::selection {
   padding: 0;
   list-style: none;
 }
-.nav__link {
-}
-.nav__link:hover {
-  /* transform-origin: 0 calc(100% - 4px); */
-  /* transform: scaleY(120%); */
-}
 .nav__link a {
   padding: 8px 8px;
   color: var(--fg1);
