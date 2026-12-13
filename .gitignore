@@ -26,3 +26,7 @@ pnpm-debug.log*
 # go server: copied site and linux binary
 server/dist/
 server/personal-website
+
+# copyrighted files
+public/assets/*.dls
+public/assets/*.midi

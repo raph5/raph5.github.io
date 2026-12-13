@@ -412,7 +412,7 @@ export class WasmFile {
  * runtime.mount(canvas);                    // Creates the audio context and the canvas context necessary to run a gui
  * runtime.start(["flag1", "flag2"]);        // Calls the module main function
  * runtime.stop();                           // Stop the wasm runtime
- * runtime.unmount(canvas);                  // Cleanup
+ * runtime.unmount();                        // Cleanup
  */
 export class WasmRuntime {
   // Path to 

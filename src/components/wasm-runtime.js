@@ -1,8 +1,19 @@
 import { WasmRuntime, WasmFile } from "../deps/wasm-run-lib";
 
+async function wasmFileLoad(el, signal) {
+  if (!el.hasAttribute("src")) {
+    return new WasmFile(new TextEncoder().encode(el.textContent));
+  }
+  const res = await fetch(el.getAttribute("src"), { signal: signal });
+  if (!res.ok) throw new Error(`wasm-file: ${res.status} for ${res.url}`);
+  return new WasmFile(await res.arrayBuffer());
+}
+
 class WasmRuntimeComponent extends HTMLElement {
+  static observedAttributes = ["args"];
+
   #controller = null;
-  #runtime = null;
+  runtime = null;
 
   constructor() {
     super();
@@ -14,9 +25,16 @@ class WasmRuntimeComponent extends HTMLElement {
     this.#controller = controller;
 
     // async initialization
-    await runtime.init(fetch(this.getAttribute("src"), { signal: controller.signal }));
+    const file_elements = [...this.querySelectorAll(":scope > wasm-file")];
+    const [, files] = await Promise.all([
+      runtime.init(fetch(this.getAttribute("src"), { signal: controller.signal })),
+      Promise.all(file_elements.map(el => wasmFileLoad(el, controller.signal))),
+    ]);
     controller.signal.throwIfAborted();
-    this.#runtime = runtime;
+    for (const i in file_elements) {
+      runtime.bind_file(file_elements[i].getAttribute("path"), files[i]);
+    }
+    this.runtime = runtime;
 
     const shadow = this.attachShadow({ mode: "open" });
     const canvas = document.createElement("canvas");
@@ -26,17 +44,25 @@ class WasmRuntimeComponent extends HTMLElement {
     shadow.appendChild(canvas);
     shadow.appendChild(style);
 
-    const args = (this.getAttribute("args") ?? "").split(" ").filter(a => a != "");
     runtime.mount(canvas);
-    runtime.start(args);
+    const args = (this.getAttribute("args") ?? "").split(" ").filter(a => a != "");
+    runtime.start(["a.wasm", ...args]);
   }
 
   disconnectedCallback() {
     this.#controller.abort();
-    if (this.#runtime != null) {
-      this.#runtime.stop();
-      this.#runtime.unmount();
-      this.#runtime = null;
+    if (this.runtime != null) {
+      this.runtime.stop();
+      this.runtime.unmount();
+      this.runtime = null;
+    }
+  }
+
+  attributeChangedCallback(name, oldValue, newValue) {
+    if (name == "args" && oldValue != null) {
+      const args = (newValue ?? "").split(" ").filter(a => a != "");
+      this.runtime.stop();
+      this.runtime.start(["a.wasm", ...args]);
     }
   }
 }
