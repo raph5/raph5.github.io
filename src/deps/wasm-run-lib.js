@@ -552,10 +552,19 @@ export class WasmRuntime {
 
     this.al_ring_buffer = al_ring_buffer_create();
     this.al = this.al_create();
-    // NOTE: the browser require a user gesture (click or keyboard) to allow the
-    // starting the audio context
-    window.addEventListener("keydown", () => this.al.resume(), {signal: signal, once: true});
-    window.addEventListener("mousedown", () => this.al.resume(), {signal: signal, once: true});
+    // NOTE: the browser require a user gesture (click, tap or keyboard) to
+    // allow starting the audio context. iOS Safari only counts some events as
+    // gestures (touchend, click, keydown), and can suspend or interrupt the
+    // context later (backgrounding, phone calls), so the listeners stay armed
+    // and resume the context whenever it is not running.
+    const al_unlock = () => {
+      if (this.al && this.al.state !== "running") {
+        this.al.resume().catch(() => {});
+      }
+    };
+    for (const type of ["keydown", "mousedown", "pointerdown", "touchend", "click"]) {
+      window.addEventListener(type, al_unlock, {signal: signal, capture: true, passive: true});
+    }
   }
 
   unmount() {
@@ -997,6 +1006,11 @@ export class WasmRuntime {
   // Audio Lib ////////////////////////////////////////////////////////////////
   al_create() {
     this.assert_init();
+    // On iOS, Web Audio defaults to the "ambient" audio session, which the
+    // ring/silent switch mutes. "playback" makes it behave like media playback.
+    if (navigator.audioSession) {
+      navigator.audioSession.type = "playback";
+    }
     const al = new AudioContext({ sampleRate: AL_RATE });
 
     const processor_url = URL.createObjectURL(
